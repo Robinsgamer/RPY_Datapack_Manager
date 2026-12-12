@@ -11,7 +11,14 @@ jobs:
           java-version: '25'
           distribution: 'microsoft'
       - run: chmod +x ./gradlew
-      - run: ./gradlew build --stacktrace
+      - uses: gradle/actions/setup-gradle@v6
+      # Download servers sometimes answer "429 Too Many Requests", so try a few times.
+      - run: |
+          for attempt in 1 2 3 4; do
+            ./gradlew build && exit 0
+            [ $attempt -lt 4 ] && sleep $((attempt * 60))
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: RPY_Datapack_Manager
