@@ -132,7 +132,7 @@ public final class DataPackScreen extends Screen {
 		y = height - 23;
 		refresh = button("Refresh", left, y, w, this::rescan);
 		folder = button("Open Folder", left + step, y, w,
-				() -> Util.getPlatform().openFile(RpyDatapackManager.libraryDir().toFile()));
+				() -> Util.getPlatform().openUri(RpyDatapackManager.libraryDir().toUri()));
 		clear = button("Clear selection", left + step * 2, y, w, () -> {
 			selection.clear();
 			currentSelected = false;
@@ -408,7 +408,7 @@ public final class DataPackScreen extends Screen {
 				currentSelected = selectedSide;
 				availableList.setSelected(currentSelected ? null : this);
 				selectedList.setSelected(currentSelected ? this : null);
-				message = "";
+				DataPackScreen.this.message = "";
 				updateButtons();
 				return true;
 			}
