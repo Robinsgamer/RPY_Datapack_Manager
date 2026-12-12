@@ -6,10 +6,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSelectionList;
-import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.EditWorldScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
@@ -144,11 +145,15 @@ public final class InGameTest implements FabricClientGameTest {
 				.get(Identifier.fromNamespaceAndPath(namespace, path)).isPresent());
 	}
 
+	/** Leaves the world the way Fabric's own test helper does. */
 	private static void quit(ClientGameTestContext context) {
-		context.runOnClient((Minecraft client) -> client.gui.setScreen(new PauseScreen(true)));
-		context.waitForScreen(PauseScreen.class);
-		context.clickScreenButton("menu.returnToMenu");
+		context.runOnClient((Minecraft client) -> {
+			client.level.disconnect(Component.translatable("menu.savingLevel"));
+			client.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")), false);
+		});
 		context.waitFor(client -> client.getSingleplayerServer() == null && client.level == null, LONG);
+		context.waitTicks(20);
+		context.runOnClient(client -> client.gui.setScreen(new TitleScreen()));
 		context.waitForScreen(TitleScreen.class);
 	}
 
