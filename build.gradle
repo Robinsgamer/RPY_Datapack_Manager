@@ -45,3 +45,14 @@ tasks.register('coreTest', JavaExec) {
 }
 
 check.dependsOn 'coreTest'
+
+// In-game tests (src/gametest). They are not part of the released JAR.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'rpy_datapack_manager_test'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}

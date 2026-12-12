@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "rpy_datapack_manager_test",
+	"version": "1",
+	"name": "RPY Datapack Manager tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["com.rpy.datapackmanager.test.InGameTest"]
+	}
+}
