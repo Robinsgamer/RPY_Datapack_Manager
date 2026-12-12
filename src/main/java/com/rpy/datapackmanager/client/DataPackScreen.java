@@ -132,7 +132,7 @@ public final class DataPackScreen extends Screen {
 		y = height - 23;
 		refresh = button("Refresh", left, y, w, this::rescan);
 		folder = button("Open Folder", left + step, y, w,
-				() -> Util.getPlatform().openPath(RpyDatapackManager.libraryDir()));
+				() -> Util.getPlatform().openFile(RpyDatapackManager.libraryDir().toFile()));
 		clear = button("Clear selection", left + step * 2, y, w, () -> {
 			selection.clear();
 			currentSelected = false;
@@ -184,23 +184,23 @@ public final class DataPackScreen extends Screen {
 	}
 
 	private void fill() {
-		List<Row> available = new ArrayList<>();
+		List<PackList.Row> available = new ArrayList<>();
 		for (String name : selection.available()) {
 			if (matches(name)) {
-				available.add(new Row(name, null));
+				available.add(availableList.new Row(name, null));
 			}
 		}
-		List<Row> chosen = new ArrayList<>();
+		List<PackList.Row> chosen = new ArrayList<>();
 		List<String> order = new ArrayList<>(selection.selected);
 		Collections.reverse(order);
 		for (String name : order) {
 			if (matches(name)) {
-				chosen.add(new Row(name, null));
+				chosen.add(selectedList.new Row(name, null));
 			}
 		}
 		for (String id : target.state.enabled()) {
 			if (!id.startsWith(Selection.PREFIX)) {
-				chosen.add(new Row(null, id));
+				chosen.add(selectedList.new Row(null, id));
 			}
 		}
 		availableList.show(available);
@@ -361,7 +361,7 @@ public final class DataPackScreen extends Screen {
 		graphics.centeredText(font, font.plainSubstrByWidth(text, width - 12), width / 2, y, color);
 	}
 
-	private final class PackList extends AbstractSelectionList<Row> {
+	private final class PackList extends AbstractSelectionList<PackList.Row> {
 		private final boolean selectedSide;
 
 		PackList(Minecraft client, int width, int height, int top, boolean selectedSide) {
@@ -378,7 +378,6 @@ public final class DataPackScreen extends Screen {
 			double scroll = scrollAmount();
 			clearEntries();
 			for (Row row : rows) {
-				row.list = this;
 				addEntry(row);
 				if (row.name != null && row.name.equals(current) && selectedSide == currentSelected) {
 					setSelected(row);
@@ -390,59 +389,58 @@ public final class DataPackScreen extends Screen {
 		@Override
 		public void updateWidgetNarration(NarrationElementOutput output) {
 		}
-	}
 
-	private final class Row extends AbstractSelectionList.Entry<Row> {
-		private final String name;
-		private final String builtIn;
-		private PackList list;
+		final class Row extends AbstractSelectionList.Entry<Row> {
+			private final String name;
+			private final String builtIn;
 
-		Row(String name, String builtIn) {
-			this.name = name;
-			this.builtIn = builtIn;
-		}
+			Row(String name, String builtIn) {
+				this.name = name;
+				this.builtIn = builtIn;
+			}
 
-		@Override
-		public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-			if (name == null || busy) {
-				return false;
+			@Override
+			public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+				if (name == null || busy) {
+					return false;
+				}
+				current = name;
+				currentSelected = selectedSide;
+				availableList.setSelected(currentSelected ? null : this);
+				selectedList.setSelected(currentSelected ? this : null);
+				message = "";
+				updateButtons();
+				return true;
 			}
-			current = name;
-			currentSelected = list.selectedSide;
-			availableList.setSelected(currentSelected ? null : this);
-			selectedList.setSelected(currentSelected ? this : null);
-			message = "";
-			updateButtons();
-			return true;
-		}
 
-		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
-			int x = getContentX();
-			int y = getContentY();
-			int room = list.getRowWidth() - 44;
-			if (name == null) {
-				graphics.text(font, font.plainSubstrByWidth(builtIn, room), x + 36, y + 4, GRAY);
-				graphics.text(font, "Built in (kept)", x + 36, y + 16, GRAY);
-				return;
+			@Override
+			public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+				int x = getContentX();
+				int y = getContentY();
+				int room = getRowWidth() - 44;
+				if (name == null) {
+					graphics.text(font, font.plainSubstrByWidth(builtIn, room), x + 36, y + 4, GRAY);
+					graphics.text(font, "Built in (kept)", x + 36, y + 16, GRAY);
+					return;
+				}
+				PackInfo pack = selection.pack(name);
+				if (pack == null) {
+					return;
+				}
+				Identifier icon = icon(pack);
+				if (icon != null) {
+					graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0.0F, 0.0F, 32, 32, 32, 32);
+				} else {
+					graphics.fill(x, y, x + 32, y + 32, selectedSide ? 0xFF2E5C2E : 0xFF404040);
+				}
+				List<String> warnings = selection.warnings(name);
+				graphics.text(font, font.plainSubstrByWidth(name, room), x + 36, y + 1, pack.valid() ? WHITE : RED);
+				graphics.text(font, font.plainSubstrByWidth(pack.description.replace('\n', ' '), room), x + 36, y + 12, GRAY);
+				String status = !warnings.isEmpty() ? warnings.get(0)
+						: selectedSide ? "Selected. " + pack.compatibility : pack.compatibility;
+				graphics.text(font, font.plainSubstrByWidth(status, room), x + 36, y + 23,
+						!pack.valid() ? RED : warnings.isEmpty() ? GREEN : YELLOW);
 			}
-			PackInfo pack = selection.pack(name);
-			if (pack == null) {
-				return;
-			}
-			Identifier icon = icon(pack);
-			if (icon != null) {
-				graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0.0F, 0.0F, 32, 32, 32, 32);
-			} else {
-				graphics.fill(x, y, x + 32, y + 32, list.selectedSide ? 0xFF2E5C2E : 0xFF404040);
-			}
-			List<String> warnings = selection.warnings(name);
-			graphics.text(font, font.plainSubstrByWidth(name, room), x + 36, y + 1, pack.valid() ? WHITE : RED);
-			graphics.text(font, font.plainSubstrByWidth(pack.description.replace('\n', ' '), room), x + 36, y + 12, GRAY);
-			String status = !warnings.isEmpty() ? warnings.get(0)
-					: list.selectedSide ? "Selected. " + pack.compatibility : pack.compatibility;
-			graphics.text(font, font.plainSubstrByWidth(status, room), x + 36, y + 23,
-					!pack.valid() ? RED : warnings.isEmpty() ? GREEN : YELLOW);
 		}
 	}
 }
