@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "rpy_datapack_manager",
+	"version": "${version}",
+	"name": "RPY Datapack Manager",
+	"description": "A shared data pack library with an independent selection for every single-player world.",
+	"authors": ["RPY"],
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.rpy.datapackmanager.client.RpyDatapackManager"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
