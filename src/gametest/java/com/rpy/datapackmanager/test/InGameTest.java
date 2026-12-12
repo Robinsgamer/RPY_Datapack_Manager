@@ -149,7 +149,7 @@ public final class InGameTest implements FabricClientGameTest {
 		context.waitForScreen(PauseScreen.class);
 		context.clickScreenButton("menu.returnToMenu");
 		context.waitFor(client -> client.getSingleplayerServer() == null && client.level == null, LONG);
-		context.waitTicks(20);
+		context.waitForScreen(TitleScreen.class);
 	}
 
 	private static void writePacks(Path library) {
