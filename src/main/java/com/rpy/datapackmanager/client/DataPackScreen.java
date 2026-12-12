@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -60,7 +59,6 @@ public final class DataPackScreen extends Screen {
 	private Button down;
 	private Button update;
 	private Button refresh;
-	private Button folder;
 	private Button clear;
 	private Button done;
 	private String search = "";
@@ -131,9 +129,7 @@ public final class DataPackScreen extends Screen {
 		});
 		y = height - 23;
 		refresh = button("Refresh", left, y, w, this::rescan);
-		folder = button("Open Folder", left + step, y, w,
-				() -> Util.getPlatform().openUri(RpyDatapackManager.libraryDir().toUri()));
-		clear = button("Clear selection", left + step * 2, y, w, () -> {
+		clear = button("Clear selection", left + step, y, w * 2 + 4, () -> {
 			selection.clear();
 			currentSelected = false;
 			fill();
@@ -228,7 +224,6 @@ public final class DataPackScreen extends Screen {
 		down.active = inSelected && selection.selected.indexOf(current) > 0;
 		update.active = inSelected && selection.updateAvailable(current);
 		refresh.active = !busy;
-		folder.active = true;
 		clear.active = ready && !selection.selected.isEmpty();
 		done.active = ready;
 	}
