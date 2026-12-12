@@ -2,8 +2,9 @@
 
 Keep data packs in one shared folder and choose them separately for each single-player world.
 
-**Status:** the file logic is tested (28 checks). The mod has **not** been compiled against
-Minecraft or run in game. Do the first build and test on a copy of your worlds.
+**Status:** builds for Minecraft 26.3. The build runs 28 file-logic checks and an in-game test
+that creates two worlds, picks different packs, edits one and reopens it. Not yet covered:
+mouse and keyboard use by a person, restarting the game, Windows and macOS.
 
 ## Get the JAR
 
@@ -47,11 +48,7 @@ The Create World screen also has vanilla's own "Data Packs" button, which is unc
 ## Compatibility
 Minecraft 26.3, Fabric Loader 0.19.3+, Fabric API for 26.3, Java 25. Client only.
 
-## Test checklist (not yet run)
-1. The `Data pack` folder is created on launch.
-2. A ZIP pack and a folder pack are listed; a broken ZIP shows an error.
-3. Both world screens show the button; the screen opens and resizes correctly.
-4. Add a pack to World A; World B still lists it under Available.
-5. Open World A and run `/datapack list`.
-6. Create a new world with a pack selected and check `/datapack list`.
-7. Restart the game; selections are still there.
+## To check by hand
+1. The screen looks right and works with the mouse at your window size.
+2. Restart the game; each world's selection is still there.
+3. A broken ZIP shows an error in the list.
