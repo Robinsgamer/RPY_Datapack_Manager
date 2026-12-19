@@ -1,0 +1,51 @@
+name: horizon
+on:
+  workflow_dispatch:
+  push:
+    paths: ['horizon/**', '.github/workflows/horizon.yml']
+
+jobs:
+  hmod:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: horizon
+    steps:
+      - uses: actions/checkout@v6
+
+      # The data pack logic (src/packs) needs only std, so it is tested without the SDK.
+      - name: Unit tests (std only)
+        working-directory: .
+        run: |
+          rustup toolchain install stable --profile minimal
+          mkdir -p /tmp/ct/src
+          printf '[package]\nname="ct"\nversion="0.0.0"\nedition="2021"\n' > /tmp/ct/Cargo.toml
+          printf '#[path = "%s/horizon/src/packs/mod.rs"]\npub mod packs;\n' "$GITHUB_WORKSPACE" > /tmp/ct/src/lib.rs
+          cd /tmp/ct && cargo +stable test
+
+      - name: Install the Horizon mod tool
+        run: cargo +stable install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod || cargo +stable install --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+
+      # Take the [native] pins (a Horizon build that has an SDK) from a fresh template.
+      - name: Pin to the current Horizon build
+        run: |
+          cd "$RUNNER_TEMP"
+          cargo +stable horizon-mod new pin --template native
+          grep -E '^(horizon|mixins) *=' pin/horizon-mod.toml
+          H=$(grep -E '^horizon *=' pin/horizon-mod.toml | head -1)
+          M=$(grep -E '^mixins *=' pin/horizon-mod.toml | head -1)
+          cd "$GITHUB_WORKSPACE/horizon"
+          sed -i "s|^horizon = .*|$H|; s|^mixins = .*|$M|" horizon-mod.toml
+          cat horizon-mod.toml
+
+      - name: Build the .hmod
+        run: cargo +stable horizon-mod build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RPY_Datapack_Manager_Horizon_hmod
+          path: |
+            horizon/target/horizon-mod/*.hmod
+            horizon/target/horizon-mod/native/*/build.log
+          if-no-files-found: warn
