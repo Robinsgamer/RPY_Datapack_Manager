@@ -11,14 +11,13 @@ mod ui;
 use mod_api::{
     ClientHost, Flow, Hooks, Registrar, RegistrationContext, ScreenCharTypedPreEvent,
     ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent, ScreenMouseScrolledPreEvent,
-    ScreenRenderPostEvent, ScreenWidget, ScreenWidgetClickEvent, ScreenWidgetsEvent, Text,
+    ScreenRenderPostEvent,
 };
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
 /// Title screens that get the "Data Packs (RPY)" button.
 const SCREENS: [&str; 2] = ["world_select", "world_edit"];
-const BUTTON: &str = "rpy_open";
 
 #[derive(Default)]
 pub struct RpyMod {
@@ -67,45 +66,36 @@ impl Hooks for RpyMod {
         }
     }
 
-    fn screen_widgets(&self, _: &dyn ClientHost, event: &mut ScreenWidgetsEvent<'_>) {
-        if SCREENS.contains(&event.screen.id) {
-            let [_, _, w, h] = event.screen.rect;
-            let _ = w;
-            event.widgets.push(ScreenWidget::button(
-                BUTTON,
-                Text::literal("Data Packs (RPY)"),
-                [8.0, h - 28.0, 110.0, 20.0],
-            ));
-        }
-    }
-
-    fn screen_widget_click(&self, _: &dyn ClientHost, event: &mut ScreenWidgetClickEvent<'_>) -> Option<bool> {
-        if event.id != BUTTON {
-            return None;
-        }
-        if let Some(root) = self.instance.get() {
-            *self.ui.lock().unwrap() = Some(ui::Ui::new(root.clone()));
-        }
-        Some(true)
-    }
-
     fn screen_render_post(&self, _: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         if !SCREENS.contains(&event.screen.id) {
             return;
         }
         let mouse = event.screen.mouse;
-        if let Some(panel) = self.ui.lock().unwrap().as_mut() {
-            panel.draw(&mut *event.draw, mouse);
+        let size = [event.screen.rect[2], event.screen.rect[3]];
+        match self.ui.lock().unwrap().as_mut() {
+            Some(panel) => panel.draw(&mut *event.draw, mouse),
+            None => ui::draw_open_button(&mut *event.draw, size, mouse),
         }
     }
 
     fn screen_mouse_button_pressed_pre(&self, _: &dyn ClientHost, event: &mut ScreenMouseButtonPressedPreEvent<'_>) -> Flow {
-        let (at, size) = (event.screen.mouse, event.screen.rect);
-        self.modal(|p| p.click(at, [size[2], size[3]]))
+        let (at, rect, id) = (event.screen.mouse, event.screen.rect, event.screen.id);
+        let size = [rect[2], rect[3]];
+        if self.ui.lock().unwrap().is_none() {
+            // No panel yet: a click on our button opens it; anything else goes to the screen.
+            if SCREENS.contains(&id) && ui::inside(ui::open_button(size), at) {
+                if let Some(root) = self.instance.get() {
+                    *self.ui.lock().unwrap() = Some(ui::Ui::new(root.clone()));
+                }
+                return Flow::Cancel;
+            }
+            return Flow::Continue;
+        }
+        self.modal(|p| p.click(at, size))
     }
 
     fn screen_mouse_scrolled_pre(&self, _: &dyn ClientHost, event: &mut ScreenMouseScrolledPreEvent<'_>) -> Flow {
-        let (at, dy, size) = (event.screen.mouse, event.scroll[1], event.screen.rect);
+        let (at, dy, size) = (event.screen.mouse, event.scroll[1] as f32, event.screen.rect);
         self.modal(|p| p.scroll(at, dy, [size[2], size[3]]))
     }
 

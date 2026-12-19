@@ -348,6 +348,18 @@ impl Ui {
     }
 }
 
-fn inside(r: [f32; 4], p: [f32; 2]) -> bool {
+pub fn inside(r: [f32; 4], p: [f32; 2]) -> bool {
     p[0] >= r[0] && p[0] < r[0] + r[2] && p[1] >= r[1] && p[1] < r[1] + r[3]
+}
+
+/// The "Data Packs (RPY)" button on the world screens: lower left, like the Fabric mod's.
+pub fn open_button(size: [f32; 2]) -> [f32; 4] {
+    [8.0, size[1] - 28.0, 110.0, 20.0]
+}
+
+pub fn draw_open_button(d: &mut dyn DrawContext, size: [f32; 2], mouse: [f32; 2]) {
+    let r = open_button(size);
+    d.fill([r[0] - 1.0, r[1] - 1.0, r[2] + 2.0, r[3] + 2.0], EDGE);
+    d.fill(r, if inside(r, mouse) { 0xFF_6C_6C_9C } else { 0xFF_3C_3C_4C });
+    d.text("Data Packs (RPY)", [r[0] + 8.0, r[1] + 6.0], WHITE, true);
 }

@@ -7,7 +7,7 @@ pub mod selection;
 pub mod world_packs;
 
 pub use pack::{PackInfo, PackReader};
-pub use selection::{DataPacks, Scan, Selection, PREFIX};
+pub use selection::{DataPacks, Selection};
 pub use world_packs::WorldPacks;
 
 #[cfg(test)]
