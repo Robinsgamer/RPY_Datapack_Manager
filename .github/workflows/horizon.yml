@@ -4,6 +4,9 @@ on:
   push:
     paths: ['horizon/**', '.github/workflows/horizon.yml']
 
+permissions:
+  contents: write
+
 jobs:
   hmod:
     runs-on: ubuntu-24.04
@@ -49,3 +52,15 @@ jobs:
             horizon/target/horizon-mod/*.hmod
             horizon/target/horizon-mod/native/*/build.log
           if-no-files-found: warn
+
+      - name: Publish the .hmod as a release
+        if: github.ref == 'refs/heads/horizon-port'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete horizon-latest --cleanup-tag --yes || true
+          gh release create horizon-latest horizon/target/horizon-mod/*.hmod \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "RPY Datapack Manager for Horizon 26.3 (draft build)" \
+            --notes "Builds from the horizon-port branch. Compiles; not yet tested in the game."
