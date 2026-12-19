@@ -1,0 +1,19 @@
+[package]
+name = "rpy_datapack_manager"
+version = "26.3.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Added by `cargo horizon-mod new --template native`; the SDK is fetched into .horizon/sdk/.
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+flate2 = "1"
+serde_json = "1"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+# A mod is its own project, not a member of the game's workspace.
+[workspace]

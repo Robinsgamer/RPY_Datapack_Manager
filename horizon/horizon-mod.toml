@@ -1,0 +1,13 @@
+id = "rpy_datapack_manager"
+name = "RPY Datapack Manager"
+version = "26.3.0"
+description = "A shared data pack library with an independent selection for every single-player world."
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+# `cargo horizon-mod update` fills these two with the commits of a build that has an SDK.
+horizon = "REPLACE_WITH_40_CHAR_HORIZON_COMMIT"
+mixins = "REPLACE_WITH_40_CHAR_HORIZON_MIXINS_COMMIT"
